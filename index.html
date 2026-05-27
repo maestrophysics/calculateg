@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중력가속도 계산기 - 프로젝트 헤일메리</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 우주 느낌의 배경 애니메이션용 스타일 */
+        body {
+            background-color: #0f172a;
+            background-image: 
+                radial-gradient(at 0% 0%, hsla(253,16%,7%,1) 0, transparent 50%), 
+                radial-gradient(at 50% 0%, hsla(225,39%,30%,0.2) 0, transparent 50%), 
+                radial-gradient(at 100% 0%, hsla(339,49%,30%,0.2) 0, transparent 50%);
+            color: #f8fafc;
+        }
+        .glow {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.5);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div class="max-w-md w-full bg-slate-800/80 backdrop-blur-md border border-slate-700 rounded-3xl p-8 shadow-2xl relative overflow-hidden">
+        
+        <!-- 장식용 배경 효과 -->
+        <div class="absolute -top-10 -right-10 w-32 h-32 bg-blue-500 rounded-full mix-blend-multiply filter blur-2xl opacity-20 animate-pulse"></div>
+        <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-purple-500 rounded-full mix-blend-multiply filter blur-2xl opacity-20 animate-pulse"></div>
+
+        <div class="relative z-10">
+            <!-- 헤더 -->
+            <div class="text-center mb-6">
+                <h1 class="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400 mb-2">
+                    중력가속도 계산기
+                </h1>
+                <p class="text-slate-400 text-sm">
+                    라이랜드 그레이스 박사님, 현재 계신 곳의<br>실험 데이터를 입력해 위치를 확인하세요.
+                </p>
+            </div>
+
+            <!-- 탭 (토글 버튼) -->
+            <div class="flex bg-slate-900 rounded-xl p-1 mb-6 border border-slate-700">
+                <button id="btnTabFreeFall" onclick="switchTab('freefall')" class="flex-1 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white shadow transition-all">
+                    자유낙하 실험
+                </button>
+                <button id="btnTabPendulum" onclick="switchTab('pendulum')" class="flex-1 py-2 text-sm font-bold rounded-lg text-slate-400 hover:text-slate-200 transition-all">
+                    단진자 실험
+                </button>
+            </div>
+
+            <!-- 폼 영역 -->
+            <div class="space-y-5">
+                
+                <!-- 1. 자유낙하 입력 폼 -->
+                <div id="freeFallInputs" class="space-y-5">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1 flex items-center gap-1">낙하 거리 (<span class="font-serif italic text-blue-300 text-base">s</span>)</label>
+                        <div class="relative">
+                            <input type="number" id="heightInput" step="0.01" value="0.91"
+                                class="block w-full pl-4 pr-12 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                                placeholder="예: 0.91">
+                            <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                <span class="text-slate-400">m</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">※ 소설 속 높이: 91cm = 0.91m</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1 flex items-center gap-1">낙하 시간 (<span class="font-serif italic text-blue-300 text-base">t</span>)</label>
+                        <div class="relative">
+                            <input type="number" id="timeInput" step="0.001" value="0.348"
+                                class="block w-full pl-4 pr-12 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                                placeholder="예: 0.348">
+                            <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                <span class="text-slate-400">초</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">※ 소설 속 시간: 0.348초</p>
+                    </div>
+                </div>
+
+                <!-- 2. 단진자 입력 폼 (초기 숨김) -->
+                <div id="pendulumInputs" class="space-y-5 hidden">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1 flex items-center gap-1">진자의 길이 (<span class="font-serif italic text-blue-300 text-base">l</span>)</label>
+                        <div class="relative">
+                            <input type="number" id="lengthInput" step="0.01" value="1.12"
+                                class="block w-full pl-4 pr-12 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                                placeholder="예: 1.12">
+                            <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                <span class="text-slate-400">m</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">※ 역산된 줄자 길이: 약 1.12m (헤일메리호 1.5G 기준)</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-300 mb-1 flex items-center gap-1">왕복 주기 (<span class="font-serif italic text-blue-300 text-base">T</span>)</label>
+                        <div class="relative">
+                            <input type="number" id="periodInput" step="0.001" value="1.734"
+                                class="block w-full pl-4 pr-12 py-3 bg-slate-900 border border-slate-600 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+                                placeholder="예: 1.734">
+                            <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                                <span class="text-slate-400">초</span>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">※ 소설 속 주기: 약 1.734초 (10분 동안 346번 왕복)</p>
+                    </div>
+                </div>
+
+                <!-- 에러 메시지 출력 영역 -->
+                <div id="errorMsg" class="hidden text-red-400 text-sm text-center font-medium bg-red-400/10 py-2 rounded-lg">
+                    올바른 숫자(0보다 큰 값)를 입력해주세요.
+                </div>
+
+                <!-- 계산 버튼 -->
+                <button onclick="calculateGravity()" 
+                    class="w-full mt-4 bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold py-3.5 rounded-xl shadow-lg glow transition-all active:scale-95 flex justify-center items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5h0c-1.4 0-2.5-1.1-2.5-2.5V2"/><path d="M8.5 2h7"/><path d="M14.5 16h-5"/></svg>
+                    <span class="flex items-center">
+                        공식
+                        
+                        <!-- 자유낙하 공식 -->
+                        <span id="formulaFreeFall" class="inline-flex items-center font-serif text-blue-50 bg-black/20 px-2 py-1 rounded-md mx-1.5 shadow-inner">
+                            <span class="italic mr-1.5 text-lg">g</span> 
+                            <span class="mr-1.5 text-lg">=</span>
+                            <span class="inline-flex flex-col items-center justify-center leading-none text-sm">
+                                <span class="border-b-2 border-blue-50/70 px-1 pb-[3px] italic">2s</span>
+                                <span class="pt-[3px] italic">t<sup class="not-italic text-[0.7em] ml-[1px]">2</sup></span>
+                            </span>
+                        </span>
+
+                        <!-- 단진동 공식 -->
+                        <span id="formulaPendulum" class="hidden inline-flex items-center font-serif text-blue-50 bg-black/20 px-2 py-1 rounded-md mx-1.5 shadow-inner">
+                            <span class="italic mr-1.5 text-lg">g</span> 
+                            <span class="mr-1.5 text-lg">=</span>
+                            <span class="inline-flex flex-col items-center justify-center leading-none text-sm">
+                                <span class="border-b-2 border-blue-50/70 px-1 pb-[3px]">4<span class="italic">π</span><sup class="not-italic text-[0.7em]">2</sup><span class="italic">l</span></span>
+                                <span class="pt-[3px] italic">T<sup class="not-italic text-[0.7em] ml-[1px]">2</sup></span>
+                            </span>
+                        </span>
+
+                        으로 계산하기
+                    </span>
+                </button>
+            </div>
+
+            <!-- 결과 영역 (초기엔 숨김 처리) -->
+            <div id="resultArea" class="hidden mt-8 p-6 bg-slate-900/80 rounded-2xl border border-slate-600 shadow-inner">
+                <h3 class="text-center text-slate-400 text-sm font-medium mb-4">분석 결과</h3>
+                
+                <div class="flex justify-between items-center mb-6">
+                    <div class="text-center w-1/2 border-r border-slate-700">
+                        <p class="text-xs text-slate-400 mb-1">현재 중력가속도</p>
+                        <p class="text-2xl font-mono font-bold text-blue-400">
+                            <span id="gValue">0.00</span>
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1">m/s²</p>
+                    </div>
+                    <div class="text-center w-1/2">
+                        <p class="text-xs text-slate-400 mb-1">지구 중력 대비</p>
+                        <p class="text-2xl font-mono font-bold text-emerald-400">
+                            <span id="gForceValue">0.00</span> G
+                        </p>
+                        <p class="text-xs text-slate-500 mt-1">1G = 9.8m/s²</p>
+                    </div>
+                </div>
+
+                <div id="statusMessage" class="text-center py-3 px-4 rounded-xl bg-slate-800 text-sm font-medium text-slate-200 border border-slate-600">
+                    <!-- 상황별 메시지가 여기에 표시됩니다 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentMode = 'freefall'; // 'freefall' 또는 'pendulum'
+
+        // 탭 전환 로직
+        function switchTab(mode) {
+            currentMode = mode;
+            
+            const btnFreeFall = document.getElementById('btnTabFreeFall');
+            const btnPendulum = document.getElementById('btnTabPendulum');
+            const inputsFreeFall = document.getElementById('freeFallInputs');
+            const inputsPendulum = document.getElementById('pendulumInputs');
+            const formulaFreeFall = document.getElementById('formulaFreeFall');
+            const formulaPendulum = document.getElementById('formulaPendulum');
+            
+            // 결과창과 에러 메시지는 초기화
+            document.getElementById('resultArea').classList.add('hidden');
+            document.getElementById('errorMsg').classList.add('hidden');
+
+            if (mode === 'freefall') {
+                // UI 스타일 업데이트
+                btnFreeFall.className = "flex-1 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white shadow transition-all";
+                btnPendulum.className = "flex-1 py-2 text-sm font-bold rounded-lg text-slate-400 hover:text-slate-200 transition-all";
+                
+                // 폼 및 공식 토글
+                inputsFreeFall.classList.remove('hidden');
+                inputsPendulum.classList.add('hidden');
+                formulaFreeFall.classList.remove('hidden');
+                formulaPendulum.classList.add('hidden');
+            } else {
+                // UI 스타일 업데이트
+                btnPendulum.className = "flex-1 py-2 text-sm font-bold rounded-lg bg-blue-600 text-white shadow transition-all";
+                btnFreeFall.className = "flex-1 py-2 text-sm font-bold rounded-lg text-slate-400 hover:text-slate-200 transition-all";
+                
+                // 폼 및 공식 토글
+                inputsPendulum.classList.remove('hidden');
+                inputsFreeFall.classList.add('hidden');
+                formulaPendulum.classList.remove('hidden');
+                formulaFreeFall.classList.add('hidden');
+            }
+        }
+
+        // 중력가속도 계산 로직
+        function calculateGravity() {
+            let g = 0;
+            const errorMsg = document.getElementById('errorMsg');
+            const resultArea = document.getElementById('resultArea');
+
+            if (currentMode === 'freefall') {
+                const height = parseFloat(document.getElementById('heightInput').value);
+                const time = parseFloat(document.getElementById('timeInput').value);
+
+                if (isNaN(height) || isNaN(time) || height <= 0 || time <= 0) {
+                    errorMsg.classList.remove('hidden');
+                    resultArea.classList.add('hidden');
+                    return;
+                }
+                // 공식: g = 2s / t^2
+                g = (2 * height) / Math.pow(time, 2);
+            } 
+            else if (currentMode === 'pendulum') {
+                const length = parseFloat(document.getElementById('lengthInput').value);
+                const period = parseFloat(document.getElementById('periodInput').value);
+
+                if (isNaN(length) || isNaN(period) || length <= 0 || period <= 0) {
+                    errorMsg.classList.remove('hidden');
+                    resultArea.classList.add('hidden');
+                    return;
+                }
+                // 공식: T = 2π√(l/g)  =>  g = 4π²l / T²
+                g = (4 * Math.pow(Math.PI, 2) * length) / Math.pow(period, 2);
+            }
+            
+            errorMsg.classList.add('hidden');
+            
+            // 지구 중력(9.8) 대비 G-force 계산
+            const gForce = g / 9.8;
+
+            // 결과 화면 업데이트 (소수점 2자리까지)
+            document.getElementById('gValue').textContent = g.toFixed(2);
+            document.getElementById('gForceValue').textContent = gForce.toFixed(2);
+
+            // G-force 값에 따른 피드백 메시지 생성
+            let message = "";
+            let messageColor = "";
+
+            if (gForce >= 1.45 && gForce <= 1.6) {
+                message = "🚀 맙소사! 1.5G 환경인 '헤일메리호'에 계시군요!";
+                messageColor = "border-orange-500 text-orange-400";
+            } else if (gForce >= 2.3 && gForce <= 2.7) {
+                message = "🪐 목성(약 2.5G)의 거대한 가스 구름 속이군요!";
+                messageColor = "border-orange-600 text-orange-500";
+            } else if (gForce > 2.0) {
+                message = "⚠️ 경고: 인체가 견디기 힘든 고중력 행성입니다!";
+                messageColor = "border-red-500 text-red-400";
+            } else if (gForce > 0.9 && gForce < 1.1) {
+                message = "🌍 안심하세요. 이곳은 지구(1G)입니다.";
+                messageColor = "border-emerald-500 text-emerald-400";
+            } else if (gForce >= 0.85 && gForce <= 0.9) {
+                message = "🟡 금성(약 0.9G)입니다. 엄청난 대기압을 조심하세요!";
+                messageColor = "border-yellow-500 text-yellow-400";
+            } else if (gForce >= 0.35 && gForce <= 0.45) {
+                message = "🔴 화성(약 0.38G) 표면입니다. 감자를 심어볼까요?";
+                messageColor = "border-red-400 text-red-400";
+            } else if (gForce >= 0.12 && gForce <= 0.2) {
+                message = "🌕 달(약 0.16G) 표면에 불시착하셨습니다.";
+                messageColor = "border-slate-400 text-slate-300";
+            } else if (gForce > 0.03 && gForce < 0.1) {
+                message = "❄️ 명왕성(약 0.06G)입니다. 깃털처럼 가볍고 춥겠네요.";
+                messageColor = "border-cyan-500 text-cyan-400";
+            } else {
+                message = "🌌 미지의 외계 행성이나 우주선에 계십니다.";
+                messageColor = "border-purple-500 text-purple-400";
+            }
+
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.className = `text-center py-3 px-4 rounded-xl bg-slate-800/80 text-sm font-bold border ${messageColor}`;
+
+            // 결과 영역 보여주기
+            resultArea.classList.remove('hidden');
+            
+            // 애니메이션 효과
+            resultArea.animate([
+                { opacity: 0, transform: 'translateY(10px)' },
+                { opacity: 1, transform: 'translateY(0)' }
+            ], {
+                duration: 400,
+                easing: 'ease-out'
+            });
+        }
+    </script>
+</body>
+</html>
